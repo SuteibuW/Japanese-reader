@@ -2,7 +2,7 @@
 const Dict = (() => {
   const N = 40, files = {};
   const hash = k => (k.charCodeAt(0) * 31 + (k.length > 1 ? k.charCodeAt(1) : 0)) % N;
-  const load = i => files[i] ||= fetch(`dict/${i}.json.gz`).then(async r => { if (!r.ok) throw 0; const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json() : new Response(b).json() }).catch(() => { delete files[i]; return {} });
+  const load = i => files[i] ||= fetch(`${i}.json.gz`).then(async r => { if (!r.ok) throw 0; const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json() : new Response(b).json() }).catch(() => { delete files[i]; return {} });
 
   // rule: [ending, replacement, type the inflected form has, type the result must have]
   const R = [];

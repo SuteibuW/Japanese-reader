@@ -22,12 +22,12 @@ const Importer = (() => {
 
   // ---- PDF
   let cmaps;
-  class CMaps { async fetch({ name }) { cmaps ||= fetch('lib/cmaps.json').then(r => r.json()); const b = (await cmaps)[name]; if (!b) throw new Error('cmap ' + name); return { cMapData: Uint8Array.from(atob(b), c => c.charCodeAt(0)), compressionType: 1 } } }
+  class CMaps { async fetch({ name }) { cmaps ||= fetch('cmaps.json').then(r => r.json()); const b = (await cmaps)[name]; if (!b) throw new Error('cmap ' + name); return { cMapData: Uint8Array.from(atob(b), c => c.charCodeAt(0)), compressionType: 1 } } }
   async function openPdf(data) {
-    await script('lib/pdf.min.js');
+    await script('pdf.min.js');
     if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
       // The page's frame has no origin of its own in some viewers, so the worker starts from a blob
-      const code = await fetch('lib/pdf.worker.min.js').then(r => r.blob());
+      const code = await fetch('pdf.worker.min.js').then(r => r.blob());
       pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     }
     try { return await pdfjsLib.getDocument({ data, CMapReaderFactory: CMaps, cMapUrl: 'x', cMapPacked: true, useWorkerFetch: false, isEvalSupported: false }).promise }
@@ -75,7 +75,7 @@ const Importer = (() => {
   const LIMIT = 28e6;
   async function pieces(buf, count) {
     if (buf.byteLength < LIMIT) return [{ from: 0, count, bytes: buf }];
-    await script('lib/pdf-lib.min.js');
+    await script('pdf-lib.min.js');
     const src = await PDFLib.PDFDocument.load(buf, { updateMetadata: false }), out = [];
     const cut = async (from, n) => {
       const d = await PDFLib.PDFDocument.create(); (await d.copyPages(src, Array.from({ length: n }, (_, i) => from + i))).forEach(p => d.addPage(p));
@@ -134,7 +134,7 @@ const Importer = (() => {
 
   // ---- Word and text
   async function readDocx(file, B, note) {
-    note(`Reading ${file.name}`, .3); await script('lib/jszip.min.js');
+    note(`Reading ${file.name}`, .3); await script('jszip.min.js');
     let xml; try { xml = await (await JSZip.loadAsync(file)).file('word/document.xml').async('string') } catch { throw new Error(`${file.name} could not be read as a Word document. If it is an old .doc file, save it as .docx first.`) }
     const doc = new DOMParser().parseFromString(xml, 'application/xml'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', out = [];
     const skip = new Set(['rt', 'del', 'moveFrom', 'Fallback', 'instrText', 'delText']);

@@ -1,10 +1,10 @@
 // Reads the words on a scanned page with Tesseract, on this device.
 const Ocr = (() => {
   let lib, w, lang, onP;
-  const load = () => lib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ocr/tesseract.min.js'; s.onload = ok; s.onerror = () => { lib = null; no(new Error('The page reader did not load. Check your connection and try again.')) }; document.head.append(s) });
+  const load = () => lib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'tesseract.min.js'; s.onload = ok; s.onerror = () => { lib = null; no(new Error('The page reader did not load. Check your connection and try again.')) }; document.head.append(s) });
   async function worker(l) {
     await load(); if (w && lang === l) return w; if (w) await w.terminate(); w = null;
-    const at = p => new URL('ocr/' + p, document.baseURI).href;
+    const at = p => new URL('./' + p, document.baseURI).href;
     w = await Tesseract.createWorker(l, 1, { workerPath: at('worker.min.js'), corePath: at('').replace(/\/$/, ''), langPath: at('').replace(/\/$/, ''), logger: m => { if (m.status === 'recognizing text') onP?.(m.progress) } }); lang = l; return w;
   }
   // Gaps between printed lines show up as pale rows (horizontal text) or pale columns (vertical text)
