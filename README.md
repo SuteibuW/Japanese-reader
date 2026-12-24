@@ -1,2 +1,5 @@
-# Japanese-reader
-Feed Japanese texts, PDFs, images of text, etc. into the app.  The app will organize the text. Reading the text from the app allows you to click on unknown words, phrases, and sentences to get the hurigana and definition (in both Japanese and English.
+# Japanese Reader
+
+A reading app for Japanese PDFs, scans, Word files and pasted text, with furigana and definitions in Japanese and English. It runs entirely in the browser: books stay on the device, and there is no server or account.
+
+Do not put your own books in this repository. It is public.
