@@ -4,7 +4,12 @@ JMdict - property of the Electronic Dictionary Research and Development Group (E
 used in conformance with the Group's licence: https://www.edrdg.org/edrdg/licence.html
 (Creative Commons Attribution-ShareAlike 4.0). Converted to JSON and shortened.
 
-pdf.js, Tesseract.js, tesseract.js-core and Tesseract language data - Apache License 2.0
+NDLOCR-Lite (ndl-*.onnx, ndl-chars.json, reading logic) - (c) National Diet Library, Japan, CC BY 4.0
+https://github.com/ndl-lab/ndlocr-lite  https://creativecommons.org/licenses/by/4.0/
+Changes: model weights stored as 8-bit numbers; code rewritten in JavaScript.
+
+ONNX Runtime Web - MIT License, (c) Microsoft Corporation
+pdf.js - Apache License 2.0
 https://www.apache.org/licenses/LICENSE-2.0
 JSZip - MIT License, (c) Stuart Knightley and contributors
 pdf-lib - MIT License, (c) Andrew Dillon

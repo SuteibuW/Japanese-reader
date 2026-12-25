@@ -99,7 +99,8 @@ const locate = (b, i) => { let k = 0; while (k < b.blocks.length - 1 && i >= b.b
 async function block(b, k) { const c = cache[b.id] ||= {}; if (!c[k]) c[k] = Store.getBlock(b.id, k).catch(e => { delete c[k]; throw e }); return c[k] }
 async function getUnit(b, i) { const [k, j] = locate(b, i); return (await block(b, k))[j] }
 async function setUnit(b, i, v) { const [k, j] = locate(b, i), bl = await block(b, k); Object.assign(bl[j], v); await Store.setBlock(b.id, k, bl) }
-const wantOCR = u => u.s === 'scan';
+// pages read by the first page reader that came out nearly empty are read again
+const wantOCR = u => u.s === 'scan' || u.ocr === 1 && u.a >= 0 && u.p.join('').length < 60;
 async function openBook(id, at) {
   const b = books.find(x => x.id === id); if (!b) return;
   bk = b; mode = 'text'; $('home').hidden = true; $('read').hidden = false; $('bkTitle').textContent = b.title; closeLook(); applyOpt();
@@ -127,7 +128,7 @@ function drawText() {
     else { readPage(cur); return }
     return;
   }
-  const box = el('div', { id: 'text', lang: 'ja' }); if (!unit.p.length) box.append(el('p', { className: 'soft', textContent: 'This page has no words on it.' }));
+  const box = el('div', { id: 'text', lang: 'ja' }); if (!unit.p.length) { box.append(el('p', { className: 'soft', lang: 'en', textContent: unit.ocr ? 'No words were found on this page. If it does have words, see that the photo is upright and in focus.' : 'This page has no words on it.' })); if (unit.ocr) box.append(el('button', { textContent: 'Read this page again', onclick: () => $('oRedo').click() })) }
   const marks = opt.furi ? [...words.values()].filter(w => w.t.length <= 12 && w.ruby) : [];
   for (const p of unit.p) { const h = p.startsWith('# '), t = h ? p.slice(2) : p; box.append(el(h ? 'h3' : 'p', {}, ...marked(t, marks))) }
   st.append(box);
@@ -166,7 +167,7 @@ async function drawPage(id) {
 let ocr = null;
 async function pageImage(b, u) {
   const part = b.parts[u.a]; if (part.k === 'img') return Store.getFile(part.a);
-  const p = await (await partPdf(part.a)).getPage(u.n + 1), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 1900 / Math.max(v0.width, v0.height) }), c = el('canvas', { width: v.width, height: v.height });
+  const p = await (await partPdf(part.a)).getPage(u.n + 1), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 2200 / Math.max(v0.width, v0.height) }), c = el('canvas', { width: v.width, height: v.height });
   await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; return new Promise(r => c.toBlob(r, 'image/jpeg', .9));
 }
 
@@ -176,9 +177,9 @@ async function readPage(i, quiet) {
   try {
     me.ctl.signal.addEventListener('abort', () => Ocr.stop());
     const stopped = new Promise((_, no) => me.ctl.signal.addEventListener('abort', () => no({ code: 'cancelled' })));
-    const show1 = x => { const w = $('stage').querySelector('.wait'); if (w && here()) w.textContent = `Reading the words on this page, ${Math.round(x * 100)}%` };
+    const show1 = x => { const w = $('stage').querySelector('.wait'); if (w && here()) w.textContent = x.read ? `Reading the words on this page, ${Math.round(x.read * 100)}%` : `Getting the page reader ready. This download happens only once. ${Math.round(x.load * 100)}%` };
     const p = await Promise.race([pageImage(b, u).then(img => Ocr.read(img, opt.dir, show1)), stopped]);
-    ocr = null; await setUnit(b, i, { p, s: 'ok', ocr: 1 });
+    ocr = null; await setUnit(b, i, { p, s: 'ok', ocr: 2 });
   } catch (e) {
     ocr = null; const c = e?.code;
     u.err = c === 'cancelled' ? 'Stopped. This page is still a picture.' : e instanceof Error ? e.message : 'This page could not be read. You can still see the original page.';
@@ -203,7 +204,7 @@ function applyOpt() { const s = $('read').style; s.setProperty('--fs', opt.size 
 for (const [i, k, p] of [['oFont', 'font', 'value'], ['oLead', 'lead', 'value'], ['oDir', 'dir', 'value'], ['oTap', 'tap', 'checked'], ['oFuri', 'furi', 'checked'], ['oAuto', 'auto', 'checked']]) $(i).onchange = e => { opt[k] = e.target[p]; saveOpt(); applyOpt(); if (k !== 'tap' && k !== 'dir' && !inPage() && !ocr) show(cur, true) };
 $('optBtn').onclick = () => { $('oEdit').hidden = !unit || wantOCR(unit); $('oRedo').hidden = !unit || unit.a < 0 || wantOCR(unit); $('dOpt').showModal() };
 $('oEdit').onclick = () => { $('dOpt').close(); $('et').value = unit.p.join('\n'); $('dEdit').showModal() };
-$('eSave').onclick = async () => { try { await setUnit(bk, cur, { p: $('et').value.split('\n').map(l => l.trimEnd()).filter(l => l.trim()) }); $('dEdit').close(); show(cur, true) } catch (e) { note(e.message) } };
+$('eSave').onclick = async () => { try { await setUnit(bk, cur, { ...(unit.ocr ? { ocr: 2 } : {}), p: $('et').value.split('\n').map(l => l.trimEnd()).filter(l => l.trim()) }); $('dEdit').close(); show(cur, true) } catch (e) { note(e.message) } };
 $('oRedo').onclick = () => { $('dOpt').close(); if (ocr) return note('Another page is being read. Try again when it is done.'); mode = 'text'; Object.assign(unit, { s: 'scan' }); delete unit.err; readPage(cur) };
 new ResizeObserver(() => { if (bk && $('stage').clientWidth && inPage() && $('stage').querySelector('#pg') && Math.abs($('stage').clientWidth - (+$('stage').dataset.w || 0)) > 40) { $('stage').dataset.w = $('stage').clientWidth; show(cur, true) } }).observe($('stage'));
 
@@ -309,7 +310,7 @@ const kAct = async f => { for (const b of ['kSave', 'kLoad', 'kOff']) $(b).disab
 $('kSave').onclick = () => kAct(async () => { await zip(); const b = await Store.backup(p => $('kMsg').textContent = `Preparing, ${Math.round(p)}%`), d = new Date(), u = URL.createObjectURL(b); el('a', { href: u, download: `japanese-reader-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.zip` }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); $('kMsg').textContent = 'Backup saved to your downloads.' });
 $('kLoad').onclick = () => $('kFile').click();
 $('kFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) kAct(async () => { await zip(); const n = await Store.restore(f, p => $('kMsg').textContent = `Restoring, ${Math.round(p)}%`); cache = {}; $('kMsg').textContent = `Restored ${n} book${n === 1 ? '' : 's'}.` }) };
-$('kOff').onclick = () => kAct(async () => { if (!('serviceWorker' in navigator)) throw new Error('This browser cannot keep the app for offline use.'); await navigator.serviceWorker.ready; const L = [...Array(40)].map((_, i) => `${i}.json.gz`).concat(['pdf.min.js', 'pdf.worker.min.js', 'cmaps.json', 'jszip.min.js', 'pdf-lib.min.js', 'tesseract.min.js', 'worker.min.js', 'tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js', 'jpn.traineddata.gz', 'jpn_vert.traineddata.gz']), c = await caches.open('jr-data-1'); let i = 0; for (const f of L) { $('kMsg').textContent = `Downloading, ${Math.round(i++ / L.length * 100)}%`; if (!await c.match(f)) await c.add(f) } $('kMsg').textContent = 'Ready. The app now works without a connection.' });
+$('kOff').onclick = () => kAct(async () => { if (!('serviceWorker' in navigator)) throw new Error('This browser cannot keep the app for offline use.'); await navigator.serviceWorker.ready; const L = [...Array(40)].map((_, i) => `${i}.json.gz`).concat(['pdf.min.js', 'pdf.worker.min.js', 'cmaps.json', 'jszip.min.js', 'pdf-lib.min.js', 'Batch%201/ort.wasm.min.js', 'Batch%201/ort-wasm-simd-threaded.mjs', 'Batch%201/ort-wasm.gz', 'Batch%201/ndl-layout.onnx', 'Batch%203/ndl-line30.onnx', 'Batch%202/ndl-line100.onnx', 'Batch%201/ndl-chars.json']), c = await caches.open('jr-data-1'); let i = 0; for (const f of L) { $('kMsg').textContent = `Downloading, ${Math.round(i++ / L.length * 100)}%`; if (!await c.match(f)) await c.add(f) } $('kMsg').textContent = 'Ready. The app now works without a connection.' });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
 
 // ---------- start

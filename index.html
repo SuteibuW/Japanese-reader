@@ -125,13 +125,13 @@ dialog>*+*{margin-top:16px}.dh{display:flex;align-items:center;justify-content:s
 <dialog id="dOpt"><div class="dh"><h2>Options</h2><button class="bare" data-x>Close</button></div>
   <div class="row"><label for="oFont" class="grow">Typeface</label><select id="oFont" style="width:200px"><option value="min">Mincho 明朝</option><option value="ui">Gothic ゴシック</option></select></div>
   <div class="row"><label for="oLead" class="grow">Line spacing</label><select id="oLead" style="width:200px"><option value="1.8">Compact</option><option value="2.1">Normal</option><option value="2.6">Wide</option></select></div>
-  <div class="row"><label for="oDir" class="grow">Text in scanned pages runs</label><select id="oDir" style="width:200px"><option value="a">Detect for me</option><option value="v">Vertically 縦書き</option><option value="h">Horizontally 横書き</option></select></div>
+  <div class="row"><label for="oDir" class="grow">Read only text that runs</label><select id="oDir" style="width:200px"><option value="a">Either way</option><option value="v">Vertically 縦書き</option><option value="h">Horizontally 横書き</option></select></div>
   <label class="ck"><input type="checkbox" id="oTap">Tap a word to look it up, as well as highlighting</label>
   <label class="ck"><input type="checkbox" id="oFuri">Show furigana on words I have looked up</label>
   <label class="ck"><input type="checkbox" id="oAuto">Turn scanned pages into text as I reach them</label>
   <p class="soft">Everything runs on this device. Your files are not uploaded.</p>
   <div class="row"><button id="oEdit">Correct this page's text</button><button id="oRedo">Read this page again from the picture</button></div>
-  <p class="soft">Dictionary: JMdict, from the Electronic Dictionary Research and Development Group, used under its <a href="https://www.edrdg.org/edrdg/licence.html">licence</a>. Japanese definitions: Japanese WordNet © NICT and Francis Bond. See LICENCES.txt.</p></dialog>
+  <p class="soft">Dictionary: JMdict, from the Electronic Dictionary Research and Development Group, used under its <a href="https://www.edrdg.org/edrdg/licence.html">licence</a>. Japanese definitions: Japanese WordNet © NICT and Francis Bond. Page reader: NDLOCR-Lite © National Diet Library, Japan, CC BY 4.0, converted for the browser. See LICENCES.txt.</p></dialog>
 <dialog id="dEdit"><div class="dh"><h2>Correct the text</h2><button class="bare" data-x>Cancel</button></div><p class="soft">Each line is a paragraph. Start a line with “# ” to make it a heading.</p><textarea id="et" lang="ja" aria-label="Page text"></textarea><button class="go" id="eSave">Save page</button></dialog>
 <dialog id="dBook"><div class="dh"><h2>Book details</h2><button class="bare" data-x>Close</button></div><div><label class="soft" for="bT">Title</label><input type="text" id="bT" maxlength="120"></div><p class="soft" id="bInfo"></p><p id="bErr" class="err" hidden></p>
   <div class="row"><button class="go" id="bSave">Save title</button><button id="bMore">Add pages</button><button id="bDel">Delete book</button></div></dialog>
@@ -139,7 +139,7 @@ dialog>*+*{margin-top:16px}.dh{display:flex;align-items:center;justify-content:s
 <dialog id="dKeep"><div class="dh"><h2>Backup and offline use</h2><button class="bare" data-x>Close</button></div>
   <p>Your books are kept only in this browser on this device. Clearing the browser's data deletes them, so save a backup now and then. Open the same file on another device to copy your library there.</p>
   <div class="row"><button class="go" id="kSave">Save a backup</button><button id="kLoad">Restore a backup</button><input type="file" id="kFile" accept=".zip" hidden></div>
-  <p>To read without a connection, download the dictionary and page reader once. It is about 35 MB.</p><button id="kOff">Download for offline use</button><p id="kMsg" class="soft" role="status"></p></dialog>
+  <p>To read without a connection, download the dictionary and page reader once. It is about 60 MB.</p><button id="kOff">Download for offline use</button><p id="kMsg" class="soft" role="status"></p></dialog>
 
 <script src="dict.js"></script><script src="store.js"></script><script src="ocr.js"></script><script src="import.js"></script><script src="app.js"></script>
 </body>
