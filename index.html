@@ -81,7 +81,7 @@ ruby{ruby-align:center}rt{font:500 .48em/1.1 var(--ui);color:var(--red);-webkit-
     <button id="back" class="bare" aria-label="Back to library">‹ Library</button><div id="bkTitle"></div><i class="brk"></i>
     <div class="seg" id="modes"><button id="mText" aria-pressed="true">Text</button><button id="mPage" aria-pressed="false">Page</button></div>
     <div class="seg"><button id="less" aria-label="Smaller">A−</button><button id="more" aria-label="Larger">A+</button></div>
-    <button id="tocBtn">Contents</button><button id="optBtn">Options</button>
+    <button id="studyBtn">Study</button><button id="tocBtn">Contents</button><button id="optBtn">Options</button>
   </header>
   <div id="stage"></div>
   <aside id="side" hidden aria-live="polite">
@@ -89,12 +89,33 @@ ruby{ruby-align:center}rt{font:500 .48em/1.1 var(--ui);color:var(--red);-webkit-
     <div id="hw" lang="ja"></div><div id="rd" lang="ja"></div><p id="lInfo" class="soft"></p>
     <div id="jaBox"><h3>日本語の意味</h3><div id="dJa" class="d" lang="ja" style="white-space:pre-line"></div></div>
     <div id="enBox"><h3>English</h3><div id="dEn" class="d"></div><ol id="dSense"></ol></div>
+    <button id="lCard">Add to flash cards</button>
     <div id="dNoteBox"><h3>Note</h3><div id="dNote" class="d"></div></div>
     <div id="partBox"><h3 id="partH">Word by word</h3><div id="parts"></div></div>
     <p id="lErr" class="err"></p><p style="margin-top:18px"><a id="lWeb" target="_blank" rel="noopener">Look this up on Weblio 国語辞典</a></p>
   </aside>
   <div id="foot"><button id="prev" aria-label="Previous page">‹ <span class="w">Previous</span></button><input type="range" id="slide" min="1" aria-label="Page"><button id="where" title="Go to a page"></button><button id="next" aria-label="Next page"><span class="w">Next</span> ›</button></div>
   <button id="pick" class="go" hidden>Look up</button>
+</div>
+
+<style>
+#lCard{width:100%;margin-top:14px;border:2px solid var(--red);color:var(--red);font-weight:700;background:var(--pane);position:sticky;bottom:0;box-shadow:0 0 0 8px var(--pane)}#lCard.in{border-color:var(--line);color:var(--ink);font-weight:500}
+.bk .st{min-height:44px;font-size:15px;padding:0 6px}.bk .st.due{background:#1f7a43;border-color:#1f7a43;color:#fff;font-weight:700}
+#study{height:100%;display:flex;flex-direction:column}#study>header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}#sTitle{flex:1 1 50px;font:700 17px/1.3 var(--min);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sCount{font-size:15px;font-variant-numeric:tabular-nums}#sBar{border-radius:0;height:6px;flex:none}#sBar i{background:#2a9355}
+#sMain{flex:1;overflow:auto;padding:clamp(14px,4vh,44px) 16px 30px;display:flex;flex-direction:column}
+.c0{--cc:#d5332a;--ct:#fff}.c1{--cc:#f5c518;--ct:#17181c}.c2{--cc:#2a9355;--ct:#fff}
+.fc{width:min(600px,100%);min-height:min(440px,100%);margin:auto;border:12px solid var(--cc);border-radius:18px;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 20px 18px;outline:0;flex:none}.fc.front{cursor:pointer}
+.tag{background:var(--cc);color:var(--ct);font-size:14px;font-weight:700;padding:1px 16px 7px;border-radius:0 0 12px 12px;margin-top:-1px}
+.fc .w{font-family:var(--min);font-weight:700;text-align:center;overflow-wrap:anywhere;max-width:100%}.front .w{margin:auto}.w.xl{font-size:clamp(52px,15vw,84px);line-height:1.5}.w.l{font-size:clamp(34px,9vw,54px);line-height:1.6}.w.m{font-size:clamp(24px,6vw,32px);line-height:1.9}.w.s{font-size:20px;line-height:2.1;text-align:start}
+.defs{width:100%;border-top:1px solid var(--line);padding-top:14px;flex:1}.defs p+p{margin-top:6px}.defs .ja{font:500 18px/1.8 var(--min)}.defs .ja+:not(.ja){margin-top:12px}.defs ol{margin:0;padding-left:1.4em}.flip{width:100%;min-height:54px;font-weight:700}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}.rate button{min-height:64px;border:0;color:#fff;font-weight:700;font-size:18px;line-height:1.25}.rate small{display:block;font-weight:500;font-size:14px}.ag,.ag:hover{background:#c42a20}.ok,.ok:hover{background:#1f7a43}.rate button:hover{filter:brightness(1.1)}
+.msg{margin:auto;text-align:center;max-width:440px}.msg>*+*{margin-top:12px}.time{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.deck{width:min(720px,100%);margin:0 auto}.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}.it:first-of-type{margin-top:14px}.it b{font:700 20px/1.9 var(--min);overflow-wrap:anywhere}.chips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--cc);color:var(--ct);border-radius:6px;padding:2px 10px;font-size:14px;font-weight:700}
+</style>
+<div id="study" hidden>
+  <header><button id="sBack" class="bare">‹ Back</button><div id="sTitle"></div><span id="sCount"></span><button id="sUndo" hidden>Undo</button><button id="sList" hidden>All cards</button></header>
+  <div id="sBar" class="bar" hidden><i style="width:0"></i></div>
+  <main id="sMain"></main>
 </div>
 
 <style>
@@ -141,6 +162,6 @@ dialog>*+*{margin-top:16px}.dh{display:flex;align-items:center;justify-content:s
   <div class="row"><button class="go" id="kSave">Save a backup</button><button id="kLoad">Restore a backup</button><input type="file" id="kFile" accept=".zip" hidden></div>
   <p>To read without a connection, download the dictionary and page reader once. It is about 60 MB.</p><button id="kOff">Download for offline use</button><p id="kMsg" class="soft" role="status"></p></dialog>
 
-<script src="dict.js"></script><script src="store.js"></script><script src="ocr.js"></script><script src="import.js"></script><script src="app.js"></script>
+<script src="dict.js"></script><script src="store.js"></script><script src="ocr.js"></script><script src="import.js"></script><script src="cards.js"></script><script src="app.js"></script>
 </body>
 </html>

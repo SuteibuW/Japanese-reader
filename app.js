@@ -23,10 +23,14 @@ function drawBooks() {
   for (const b of [...books].sort((x, y) => (y.opened || 0) - (x.opened || 0))) {
     const c = cover(b.title, COL[b.col % COL.length] || COL[0]); c.onclick = () => openBook(b.id); c.setAttribute('aria-label', 'Read ' + b.title);
     const i = el('i'); i.style.width = (b.n > 1 ? b.pos / (b.n - 1) * 100 : 100) + '%';
-    g.append(el('div', { className: 'bk' }, c, el('div', { className: 'bar' }, i), el('div', { className: 'meta' }, el('span', { textContent: b.n > 1 ? `Page ${b.pos + 1} of ${b.n}` : '1 page' }), el('button', { className: 'bare', textContent: '⋯', ariaLabel: 'Details for ' + b.title, onclick: () => bookMenu(b.id) }))));
+    g.append(el('div', { className: 'bk' }, c, el('div', { className: 'bar' }, i), el('div', { className: 'meta' }, el('span', { textContent: b.n > 1 ? `Page ${b.pos + 1} of ${b.n}` : '1 page' }), el('button', { className: 'bare', textContent: '⋯', ariaLabel: 'Details for ' + b.title, onclick: () => bookMenu(b.id) })), studyBtn(b)));
   }
   box.append(g);
 }
+// "Study in 3 minutes" keeps counting while the shelf is open
+setInterval(() => { if (!$('home').hidden) document.querySelectorAll('.st').forEach(s => { const b = books.find(x => x.id === s.dataset.b); if (b) studyLabel(s, b) }) }, 15000);
+function studyLabel(s, b) { s.textContent = Cards.label(b); s.classList.toggle('due', !!b.fc?.n && b.fc.nx <= Date.now()); return s }
+const studyBtn = b => { const s = el('button', { className: 'st', ariaDescription: b.title, onclick: () => Cards.study(b) }); s.dataset.b = b.id; return studyLabel(s, b) };
 function rubyNodes(pairs) { return pairs.map(([a, r]) => r && r !== a ? el('ruby', {}, a, el('rt', { textContent: r })) : document.createTextNode(a)) }
 function drawWords() {
   const q = $('wordFind').value.trim().toLowerCase(), L = $('wordList'); L.replaceChildren();
@@ -39,7 +43,7 @@ $('tBooks').onclick = () => tab(false); $('tWords').onclick = () => tab(true); $
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
 let menuId;
-function bookMenu(id) { const b = books.find(x => x.id === id); menuId = id; $('bT').value = b.title; $('bErr').hidden = true; $('bDel').textContent = 'Delete book'; $('bInfo').textContent = `${b.n} page${b.n > 1 ? 's' : ''}. Added ${new Date(b.at).toLocaleDateString()}.`; $('dBook').showModal() }
+function bookMenu(id) { const b = books.find(x => x.id === id); menuId = id; $('bT').value = b.title; $('bErr').hidden = true; $('bDel').textContent = 'Delete book'; $('bInfo').textContent = `${b.n} page${b.n > 1 ? 's' : ''}. Added ${new Date(b.at).toLocaleDateString()}.${b.fc?.n ? ` Its ${b.fc.n} flash card word${b.fc.n > 1 ? 's' : ''} will be deleted with it.` : ''}`; $('dBook').showModal() }
 const bAct = async f => { try { $('bErr').hidden = true; await f(); $('dBook').close() } catch (e) { $('bErr').textContent = e.message; $('bErr').hidden = false } };
 $('bSave').onclick = () => bAct(() => Store.patch(menuId, { title: $('bT').value.trim() || 'Untitled' }));
 $('bMore').onclick = () => { $('dBook').close(); openAdd(menuId) };
@@ -103,7 +107,7 @@ async function setUnit(b, i, v) { const [k, j] = locate(b, i), bl = await block(
 const wantOCR = u => u.s === 'scan' || u.ocr === 1 && u.a >= 0 && u.p.join('').length < 60;
 async function openBook(id, at) {
   const b = books.find(x => x.id === id); if (!b) return;
-  bk = b; mode = 'text'; $('home').hidden = true; $('read').hidden = false; $('bkTitle').textContent = b.title; closeLook(); applyOpt();
+  bk = b; mode = 'text'; $('home').hidden = true; $('read').hidden = false; $('bkTitle').textContent = b.title; closeLook(); applyOpt(); Cards.open(id).catch(() => { });
   await show(Math.min(at ?? b.pos ?? 0, b.n - 1)); Store.patch(id, { opened: Date.now() }).catch(() => { });
 }
 $('back').onclick = () => { flush(); if (ocr) ocr.ctl.abort(); bk = null; pdfOpen?.then(p => p.pdf.destroy()).catch(() => { }); pdfOpen = null; $('read').hidden = true; $('home').hidden = false; closeLook(); drawBooks() };
@@ -195,7 +199,8 @@ async function readPage(i, quiet) {
 const turn = d => { if (bk && cur + d >= 0 && cur + d < bk.n) { closeLook(); goTo(cur + d) } };
 async function goTo(i) { await show(i); if (opt.auto && mode === 'text' && !ocr && bk && i + 1 < bk.n && unit && !wantOCR(unit)) readPage(i + 1, true) }
 $('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1); $('slide').oninput = e => $('where').textContent = `${e.target.value} / ${bk.n}`; $('slide').onchange = e => { closeLook(); goTo(e.target.value - 1) };
-addEventListener('keydown', e => { if (!bk || document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') turn(1); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') turn(-1); else if (e.key === 'Escape') closeLook(); else return; e.preventDefault() });
+addEventListener('keydown', e => { if (!bk || Cards.busy || document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') turn(1); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') turn(-1); else if (e.key === 'Escape') closeLook(); else return; e.preventDefault() });
+$('studyBtn').onclick = () => Cards.study(bk);
 $('mText').onclick = () => { mode = 'text'; closeLook(); show(cur) }; $('mPage').onclick = () => { mode = 'page'; closeLook(); show(cur) };
 const inPage = () => mode === 'page' && unit?.a >= 0;
 const size = d => { if (inPage()) { opt.zoom = Math.min(4, Math.max(.5, +(opt.zoom + d * .25).toFixed(2))); show(cur, true) } else { opt.size = Math.min(56, Math.max(14, opt.size + d * (opt.size >= 28 ? 4 : 2))); applyOpt() } saveOpt() };
@@ -257,7 +262,7 @@ addEventListener('pointerup', e => {
 });
 document.addEventListener('selectionchange', () => { if (own || !bk) return; clearTimeout(touchSel?.timer); const timer = setTimeout(() => { if (own || down && !down.touch) return; const q = selected(); touchSel = q && q.t !== handled ? q : null; $('pick').hidden = !touchSel }, 250); touchSel = touchSel ? Object.assign(touchSel, { timer }) : null });
 $('pick').onpointerdown = e => e.preventDefault(); $('pick').onclick = () => { const q = touchSel; touchSel = null; $('pick').hidden = true; if (q) { handled = q.t; start(q) } };
-function closeLook() { look?.ctl?.abort(); look = null; $('side').hidden = true; $('pick').hidden = true; $('stage').style.paddingBottom = ''; document.querySelectorAll('.now').forEach(x => x.classList.remove('now')) }
+function closeLook() { if (!look?.card) look?.ctl?.abort(); look = null; $('side').hidden = true; $('pick').hidden = true; $('stage').style.paddingBottom = ''; document.querySelectorAll('.now').forEach(x => x.classList.remove('now')) }
 $('lClose').onclick = closeLook;
 $('lCopy').onclick = async () => { const l = look; try { await navigator.clipboard.writeText([l.t, l.read, l.ja, l.en].filter(Boolean).join('\n')); $('lCopy').textContent = 'Copied' } catch { $('lCopy').textContent = 'Copy blocked' } setTimeout(() => $('lCopy').textContent = 'Copy', 1500) };
 $('lSent').onclick = () => { const { all, at } = look; let s = at, e = at; while (s > 0 && !/[。！？!?]/.test(all[s - 1])) s--; while (e < all.length && !/[。！？!?]/.test(all[e])) e++; while (e < all.length && /[。！？!?」』）]/.test(all[e])) e++; const t = clean(all.slice(s, e)); if (t && t !== look.t) start({ t: t.slice(0, 600), all, at: s, rect: look.rect }) };
@@ -266,6 +271,7 @@ const kana = ruby => ruby.map(([a, r]) => r || a).join('');
 function drawLook() {
   const l = look; if (!l) return; const long = l.t.length > 14; $('side').hidden = false;
   $('hw').className = long ? 'long' : ''; $('hw').replaceChildren(...rubyNodes(l.ruby || [[l.t, '']])); $('rd').textContent = l.read || ''; $('rd').hidden = !l.read || l.read === l.t;
+  Cards.look(l);
   $('lInfo').textContent = l.info || ''; $('lInfo').hidden = !l.info;
   const f = (id, v) => { $(id).textContent = v || (l.busy ? id === 'dEn' && l.long ? 'Translating' : 'Looking' : '—'); $(id).classList.toggle('wait', !v && !!l.busy) }; f('dJa', l.ja); $('jaBox').hidden = !l.ja && !l.senses?.length && !!l.parts?.length; if (!l.ja && !l.busy) $('dJa').textContent = 'The free dictionary has no Japanese definition for this. Try Weblio below.'; f('dEn', l.en || (l.senses?.length ? ' ' : '')); $('enBox').hidden = !l.en && !l.busy && !l.senses?.length; $('dEn').hidden = !l.en && !!l.senses?.length; $('lWeb').hidden = l.t.length > 20; $('lWeb').href = 'https://www.weblio.jp/content/' + encodeURIComponent(l.look || l.t);
   $('dSense').replaceChildren(...(l.senses || []).map(s => el('li', { textContent: s }))); $('dSense').hidden = !l.senses?.length;
@@ -274,8 +280,8 @@ function drawLook() {
   $('lErr').hidden = !l.err; $('lErr').textContent = l.err || ''; $('lSent').hidden = long && /[。！？]$/.test(l.t);
 }
 async function start(q, fresh) {
-  if (!q.t || q.t === look?.t && !fresh && !look.err) return; look?.ctl?.abort(); document.querySelectorAll('.now').forEach(x => x.classList.remove('now')); $('pick').hidden = true;
-  const l = look = { t: q.t, all: q.all, at: q.at, rect: q.rect, ctl: new AbortController() }, live = () => look === l; $('side').scrollTop = 0;
+  if (!q.t || q.t === look?.t && !fresh && !look.err) return; if (!look?.card || fresh) look?.ctl?.abort(); document.querySelectorAll('.now').forEach(x => x.classList.remove('now')); $('pick').hidden = true;
+  const l = look = { book: bk.id, t: q.t, all: q.all, at: q.at, rect: q.rect, ctl: new AbortController() }, live = () => look === l; $('side').scrollTop = 0;
   if (l.t.length > 600) { l.err = 'That is a long passage. Highlight up to about 600 characters at a time.'; drawLook(); reveal(l); return }
   const old = words.get(l.t);
   if (old && !fresh) { Object.assign(l, { ruby: old.ruby, read: old.read, info: old.info, ja: old.ja, en: old.en, senses: old.senses, note: old.note, parts: old.parts, look: old.look }); drawLook(); reveal(l); return }
@@ -299,7 +305,7 @@ async function translate(t) {
   if (!('Translator' in self)) return ''; const lang = { sourceLanguage: 'ja', targetLanguage: 'en' };
   try { if (!trans) { if (await Translator.availability(lang) === 'unavailable') return ''; trans = Translator.create(lang) } return await (await trans).translate(t) } catch { trans = null; return '' }
 }
-const keep = l => Store.setWord({ t: l.t, ruby: l.ruby ? l.ruby : null, read: l.read || '', info: l.info || '', ja: l.ja || '', en: l.en || l.senses?.[0] || '', senses: l.senses || [], note: l.note || '', look: l.look || '', parts: l.parts || [], from: bk?.title || '', at: Date.now() }).catch(e => note(e.message));
+const keep = l => Cards.update(l) || Store.setWord({ t: l.t, ruby: l.ruby ? l.ruby : null, read: l.read || '', info: l.info || '', ja: l.ja || '', en: l.en || l.senses?.[0] || '', senses: l.senses || [], note: l.note || '', look: l.look || '', parts: l.parts || [], from: bk?.title || '', at: Date.now() }).catch(e => note(e.message));
 // On a phone the panel covers the lower half, so lift the line being read above it
 function reveal(l) { if (innerWidth >= 900 || !l.rect) return; const st = $('stage'); st.style.paddingBottom = '50vh'; requestAnimationFrame(() => { if (look !== l) return; const sel = getSelection(); if (sel.rangeCount && !sel.isCollapsed) l.rect = sel.getRangeAt(0).getBoundingClientRect(); else { const m = document.querySelector('.now'); if (!m) return; l.rect = m.getBoundingClientRect() } const top = $('side').getBoundingClientRect().top; if (l.rect.bottom > top - 16) st.scrollBy({ top: l.rect.bottom - top + 40 }) }) }
 
@@ -312,6 +318,9 @@ $('kLoad').onclick = () => $('kFile').click();
 $('kFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) kAct(async () => { await zip(); const n = await Store.restore(f, p => $('kMsg').textContent = `Restoring, ${Math.round(p)}%`); cache = {}; $('kMsg').textContent = `Restored ${n} book${n === 1 ? '' : 's'}.` }) };
 $('kOff').onclick = () => kAct(async () => { if (!('serviceWorker' in navigator)) throw new Error('This browser cannot keep the app for offline use.'); await navigator.serviceWorker.ready; const L = [...Array(40)].map((_, i) => `${i}.json.gz`).concat(['pdf.min.js', 'pdf.worker.min.js', 'cmaps.json', 'jszip.min.js', 'pdf-lib.min.js', 'Batch%201/ort.wasm.min.js', 'Batch%201/ort-wasm-simd-threaded.mjs', 'Batch%201/ort-wasm.gz', 'Batch%201/ndl-layout.onnx', 'Batch%203/ndl-line30.onnx', 'Batch%202/ndl-line100.onnx', 'Batch%201/ndl-chars.json']), c = await caches.open('jr-data-1'); let i = 0; for (const f of L) { $('kMsg').textContent = `Downloading, ${Math.round(i++ / L.length * 100)}%`; if (!await c.match(f)) await c.add(f) } $('kMsg').textContent = 'Ready. The app now works without a connection.' });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
+
+// ---------- flash cards
+Cards.init({ el, note: t => note(t), ruby: rubyNodes, current: () => look, leave: closeLook, back: w => { if (w === 'home') drawBooks() } });
 
 // ---------- start
 $('pt').value = ls.get('draft', '');

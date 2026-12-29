@@ -32,8 +32,11 @@ const Store = (() => {
   const patch = async (id, d) => { await new Promise((ok, no) => { const x = db.transaction('books', 'readwrite'), s = x.objectStore('books'), r = s.get(id); r.onsuccess = () => { if (r.result) s.put({ ...r.result, ...d }) }; x.oncomplete = ok; x.onerror = x.onabort = () => no(say(x.error)) }); await eB() };
   const getBlock = async (id, i) => { const b = await get('text', key(id, i)); if (!b) throw new Error('This part of the book is missing from this device.'); return b };
   const setBlock = (id, i, u) => put('text', u, key(id, i));
-  async function delBook(b) { await del('books', b.id); await run('text', s => b.blocks.forEach((_, i) => s.delete(key(b.id, i)))); for (const p of b.parts || []) if (p.a) await dropFile(p.a); await eB() }
+  async function delBook(b) { await del('books', b.id); await run('text', s => { b.blocks.forEach((_, i) => s.delete(key(b.id, i))); s.delete(range(b.id)) }); for (const p of b.parts || []) if (p.a) await dropFile(p.a); await eB() }
   const setWord = async w => { await put('words', { ...w, id: w.t }); await eW() }, delWord = async id => { await del('words', id); await eW() };
+  // Flash cards sit beside their book's text, so backups include them
+  const ck = (b, t) => b + '/~' + t, range = b => IDBKeyRange.bound(b + '/~', b + '/~\uffff');
+  const getCards = b => wrap(os('text').getAll(range(b))), setCard = (b, i) => put('text', i, ck(b, i.t)), delCard = (b, t) => del('text', ck(b, t));
   // One zip file with everything, to keep safe or carry to another device
   async function backup(prog) {
     const z = new JSZip(), ks = await wrap(os('files').getAllKeys()), tk = await wrap(os('text').getAllKeys()), text = {};
@@ -48,5 +51,5 @@ const Store = (() => {
     for (const f of fs) { prog(i++ / fs.length * 100); const n = f.name.slice(6); await put('files', { type: n.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg', data: await f.async('arraybuffer') }, n.replace(/\.\w+$/, '')) }
     await run('text', s => Object.entries(d.text).forEach(([k, v]) => s.put(v, k))); await run('words', s => d.words.forEach(w => s.put(w))); await run('books', s => d.books.forEach(b => s.put(b))); await eW(); await eB(); return d.books.length;
   }
-  return { init, watch, putFile, dropFile, getFile, addBook, extend, patch, getBlock, setBlock, delBook, setWord, delWord, backup, restore };
+  return { init, watch, putFile, dropFile, getFile, addBook, extend, patch, getBlock, setBlock, delBook, setWord, delWord, getCards, setCard, delCard, backup, restore };
 })();
