@@ -29,16 +29,16 @@ function drawBooks() {
 }
 // "Study in 3 minutes" keeps counting while the shelf is open
 setInterval(() => { if (!$('home').hidden) document.querySelectorAll('.st').forEach(s => { const b = books.find(x => x.id === s.dataset.b); if (b) studyLabel(s, b) }) }, 15000);
-function studyLabel(s, b) { s.textContent = Cards.label(b); s.classList.toggle('due', !!b.fc?.n && b.fc.nx <= Date.now()); return s }
+function studyLabel(s, b) { s.textContent = Cards.label(b); s.classList.toggle('due', Cards.due(b)); return s }
 const studyBtn = b => { const s = el('button', { className: 'st', ariaDescription: b.title, onclick: () => Cards.study(b) }); s.dataset.b = b.id; return studyLabel(s, b) };
 function rubyNodes(pairs) { return pairs.map(([a, r]) => r && r !== a ? el('ruby', {}, a, el('rt', { textContent: r })) : document.createTextNode(a)) }
 function drawWords() {
   const q = $('wordFind').value.trim().toLowerCase(), L = $('wordList'); L.replaceChildren();
   const list = [...words.values()].filter(w => !q || [w.t, w.read, w.base, w.ja, w.en].join(' ').toLowerCase().includes(q)).sort((a, b) => b.at - a.at);
   if (!list.length) L.append(el('p', { className: 'soft', style: 'padding:24px 0', textContent: q ? 'No saved word matches that.' : 'Everything you look up while reading is kept here.' }));
-  for (const w of list.slice(0, 300)) L.append(el('div', { className: 'wd' }, el('b', { lang: 'ja' }, ...rubyNodes(w.t.length < 40 ? w.ruby || [[w.t, '']] : [[w.t.slice(0, 40) + '…', '']])), el('div', {}, el('p', { lang: 'ja', textContent: w.ja || '' }), el('p', { textContent: w.en || '' }), el('p', { className: 'soft', textContent: w.from || '' })), el('button', { className: 'bare', textContent: '×', ariaLabel: 'Remove ' + w.t.slice(0, 20), onclick: () => Store.delWord(w.id) })));
+  for (const w of list.slice(0, 300)) L.append(el('div', { className: 'wd' }, el('b', { lang: 'ja' }, ...rubyNodes(w.t.length < 40 ? w.ruby || [[w.t, '']] : [[w.t.slice(0, 40) + '…', '']])), el('div', {}, el('p', { lang: 'ja', textContent: w.ja || '' }), el('p', { textContent: w.en || '' }), el('p', { className: 'soft', textContent: w.from || '' })), hear(w), el('button', { className: 'bare', textContent: '×', ariaLabel: 'Remove ' + w.t.slice(0, 20), onclick: () => Store.delWord(w.id) })));
 }
-const tab = w => { $('books').hidden = w; $('words').hidden = !w; $('tBooks').ariaPressed = !w; $('tWords').ariaPressed = w; if (w) drawWords() };
+const tab = w => { Speech.stop(); $('books').hidden = w; $('words').hidden = !w; $('tBooks').ariaPressed = !w; $('tWords').ariaPressed = w; if (w) drawWords() };
 $('tBooks').onclick = () => tab(false); $('tWords').onclick = () => tab(true); $('wordFind').oninput = drawWords;
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
@@ -110,7 +110,7 @@ async function openBook(id, at) {
   bk = b; mode = 'text'; $('home').hidden = true; $('read').hidden = false; $('bkTitle').textContent = b.title; closeLook(); applyOpt(); Cards.open(id).catch(() => { });
   await show(Math.min(at ?? b.pos ?? 0, b.n - 1)); Store.patch(id, { opened: Date.now() }).catch(() => { });
 }
-$('back').onclick = () => { flush(); if (ocr) ocr.ctl.abort(); bk = null; pdfOpen?.then(p => p.pdf.destroy()).catch(() => { }); pdfOpen = null; $('read').hidden = true; $('home').hidden = false; closeLook(); drawBooks() };
+$('back').onclick = () => { Speech.stop(); flush(); if (ocr) ocr.ctl.abort(); bk = null; pdfOpen?.then(p => p.pdf.destroy()).catch(() => { }); pdfOpen = null; $('read').hidden = true; $('home').hidden = false; closeLook(); drawBooks() };
 let posT; const flush = () => { if (posT) { clearTimeout(posT); posT = null; Store.patch(bk.id, { pos: cur }).catch(() => { }) } };
 async function show(i, keep) {
   const id = ++draw, b = bk; if (cur !== i) { clearTimeout(posT); posT = setTimeout(() => { posT = null; Store.patch(b.id, { pos: i }).catch(() => { }) }, 1500) }
@@ -262,16 +262,35 @@ addEventListener('pointerup', e => {
 });
 document.addEventListener('selectionchange', () => { if (own || !bk) return; clearTimeout(touchSel?.timer); const timer = setTimeout(() => { if (own || down && !down.touch) return; const q = selected(); touchSel = q && q.t !== handled ? q : null; $('pick').hidden = !touchSel }, 250); touchSel = touchSel ? Object.assign(touchSel, { timer }) : null });
 $('pick').onpointerdown = e => e.preventDefault(); $('pick').onclick = () => { const q = touchSel; touchSel = null; $('pick').hidden = true; if (q) { handled = q.t; start(q) } };
-function closeLook() { if (!look?.card) look?.ctl?.abort(); look = null; $('side').hidden = true; $('pick').hidden = true; $('stage').style.paddingBottom = ''; document.querySelectorAll('.now').forEach(x => x.classList.remove('now')) }
+function closeLook() { if (/^s/.test(Speech.now || '')) Speech.stop(); if (!look?.card) look?.ctl?.abort(); look = null; $('side').hidden = true; $('pick').hidden = true; $('stage').style.paddingBottom = ''; document.querySelectorAll('.now').forEach(x => x.classList.remove('now')) }
 $('lClose').onclick = closeLook;
 $('lCopy').onclick = async () => { const l = look; try { await navigator.clipboard.writeText([l.t, l.read, l.ja, l.en].filter(Boolean).join('\n')); $('lCopy').textContent = 'Copied' } catch { $('lCopy').textContent = 'Copy blocked' } setTimeout(() => $('lCopy').textContent = 'Copy', 1500) };
 $('lSent').onclick = () => { const { all, at } = look; let s = at, e = at; while (s > 0 && !/[。！？!?]/.test(all[s - 1])) s--; while (e < all.length && !/[。！？!?]/.test(all[e])) e++; while (e < all.length && /[。！？!?」』）]/.test(all[e])) e++; const t = clean(all.slice(s, e)); if (t && t !== look.t) start({ t: t.slice(0, 600), all, at: s, rect: look.rect }) };
 
 const kana = ruby => ruby.map(([a, r]) => r || a).join('');
+// ---------- listening
+const SPK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>';
+const hear = w => { const k = 'w' + w.t, b = el('button', { className: 'bare hear', ariaLabel: 'Listen to ' + w.t.slice(0, 20), title: 'Listen', innerHTML: SPK, onclick: async () => { const e = await Speech.say(w.t, false, k, w.ruby); if (e) note(e) } }); b.dataset.k = k; b.ariaPressed = Speech.now === k; return b };
+$('sGo').dataset.k = 's1'; $('sSlow').dataset.k = 's2';
+const speak = async slow => { const l = look; if (!l) return; $('sErr').hidden = true; const e = await Speech.say(l.t, slow, slow ? 's2' : 's1', l.ruby); if (e && look === l) { $('sErr').textContent = e; $('sErr').hidden = false } };
+$('sGo').onclick = () => speak(false); $('sSlow').onclick = () => speak(true);
+let told = false;
+Speech.onState((k, s) => {
+  document.querySelectorAll('[data-k]').forEach(b => { const on = b.dataset.k === k, t = b.querySelector('.lb'); b.ariaPressed = on; if (t) t.textContent = on ? 'Stop' : /2$/.test(b.dataset.k) ? 'Slowly' : 'Listen' });
+  const w = !s ? '' : s.load !== undefined ? `Getting the voice ready, ${Math.round(s.load * 100)}%.${s.again ? '' : ' This download happens only once.'}` : 'Preparing the voice…', kind = (k || '')[0], c = document.querySelector('#sMain .vw');
+  $('sWait').textContent = w; $('sWait').hidden = !w || kind !== 's'; if (c) { c.textContent = w; c.hidden = !w || kind !== 'c' }
+  $('oWait').textContent = kind === 'v' ? w : ''; if (kind === 'w' && w) { note(w, true); told = true } else if (told) { told = false; $('note').hidden = true }
+});
+Speech.pick = opt.say || 'own';
+Speech.onVoices(() => { const s = $('oVoice'), v = Speech.voices; s.replaceChildren(el('option', { value: 'own', textContent: 'Natural voice' }), ...v.map(x => el('option', { value: x.voiceURI, textContent: x.name.replace(/^Microsoft /, '') + ' (this device)' }))); s.value = v.some(x => x.voiceURI === opt.say) ? opt.say : 'own' });
+const sample = slow => async () => { $('oErr').textContent = ''; const e = await Speech.say('今日は、いい天気ですね。ゆっくり本を読みましょう。', slow, slow ? 'v2' : 'v1', [['今日', 'きょう'], ['は、いい', ''], ['天気', 'てんき'], ['ですね。ゆっくり', ''], ['本', 'ほん'], ['を', ''], ['読', 'よ'], ['みましょう。', '']]); $('oErr').textContent = e };
+$('oTry').dataset.k = 'v1'; $('oTrySlow').dataset.k = 'v2'; $('oTry').onclick = sample(false); $('oTrySlow').onclick = sample(true);
+$('oVoice').onchange = e => { opt.say = Speech.pick = e.target.value; saveOpt(); Speech.stop() }; $('dOpt').addEventListener('close', () => Speech.stop());
+
 function drawLook() {
   const l = look; if (!l) return; const long = l.t.length > 14; $('side').hidden = false;
   $('hw').className = long ? 'long' : ''; $('hw').replaceChildren(...rubyNodes(l.ruby || [[l.t, '']])); $('rd').textContent = l.read || ''; $('rd').hidden = !l.read || l.read === l.t;
-  Cards.look(l);
+  Cards.look(l); $('sSay').hidden = l.t.length > 600; if (!l.busy && l.ruby) Speech.prepare(l.t, l.ruby);
   $('lInfo').textContent = l.info || ''; $('lInfo').hidden = !l.info;
   const f = (id, v) => { $(id).textContent = v || (l.busy ? id === 'dEn' && l.long ? 'Translating' : 'Looking' : '—'); $(id).classList.toggle('wait', !v && !!l.busy) }; f('dJa', l.ja); $('jaBox').hidden = !l.ja && !l.senses?.length && !!l.parts?.length; if (!l.ja && !l.busy) $('dJa').textContent = 'The free dictionary has no Japanese definition for this. Try Weblio below.'; f('dEn', l.en || (l.senses?.length ? ' ' : '')); $('enBox').hidden = !l.en && !l.busy && !l.senses?.length; $('dEn').hidden = !l.en && !!l.senses?.length; $('lWeb').hidden = l.t.length > 20; $('lWeb').href = 'https://www.weblio.jp/content/' + encodeURIComponent(l.look || l.t);
   $('dSense').replaceChildren(...(l.senses || []).map(s => el('li', { textContent: s }))); $('dSense').hidden = !l.senses?.length;
@@ -281,7 +300,7 @@ function drawLook() {
 }
 async function start(q, fresh) {
   if (!q.t || q.t === look?.t && !fresh && !look.err) return; if (!look?.card || fresh) look?.ctl?.abort(); document.querySelectorAll('.now').forEach(x => x.classList.remove('now')); $('pick').hidden = true;
-  const l = look = { book: bk.id, t: q.t, all: q.all, at: q.at, rect: q.rect, ctl: new AbortController() }, live = () => look === l; $('side').scrollTop = 0;
+  const l = look = { book: bk.id, t: q.t, all: q.all, at: q.at, rect: q.rect, ctl: new AbortController() }, live = () => look === l; $('side').scrollTop = 0; $('sErr').hidden = true; if (/^s/.test(Speech.now || '')) Speech.stop(); Speech.warm();
   if (l.t.length > 600) { l.err = 'That is a long passage. Highlight up to about 600 characters at a time.'; drawLook(); reveal(l); return }
   const old = words.get(l.t);
   if (old && !fresh) { Object.assign(l, { ruby: old.ruby, read: old.read, info: old.info, ja: old.ja, en: old.en, senses: old.senses, note: old.note, parts: old.parts, look: old.look }); drawLook(); reveal(l); return }
@@ -316,11 +335,11 @@ const kAct = async f => { for (const b of ['kSave', 'kLoad', 'kOff']) $(b).disab
 $('kSave').onclick = () => kAct(async () => { await zip(); const b = await Store.backup(p => $('kMsg').textContent = `Preparing, ${Math.round(p)}%`), d = new Date(), u = URL.createObjectURL(b); el('a', { href: u, download: `japanese-reader-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.zip` }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); $('kMsg').textContent = 'Backup saved to your downloads.' });
 $('kLoad').onclick = () => $('kFile').click();
 $('kFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) kAct(async () => { await zip(); const n = await Store.restore(f, p => $('kMsg').textContent = `Restoring, ${Math.round(p)}%`); cache = {}; $('kMsg').textContent = `Restored ${n} book${n === 1 ? '' : 's'}.` }) };
-$('kOff').onclick = () => kAct(async () => { if (!('serviceWorker' in navigator)) throw new Error('This browser cannot keep the app for offline use.'); await navigator.serviceWorker.ready; const L = [...Array(40)].map((_, i) => `${i}.json.gz`).concat(['pdf.min.js', 'pdf.worker.min.js', 'cmaps.json', 'jszip.min.js', 'pdf-lib.min.js', 'Batch%201/ort.wasm.min.js', 'Batch%201/ort-wasm-simd-threaded.mjs', 'Batch%201/ort-wasm.gz', 'Batch%201/ndl-layout.onnx', 'Batch%203/ndl-line30.onnx', 'Batch%202/ndl-line100.onnx', 'Batch%201/ndl-chars.json']), c = await caches.open('jr-data-1'); let i = 0; for (const f of L) { $('kMsg').textContent = `Downloading, ${Math.round(i++ / L.length * 100)}%`; if (!await c.match(f)) await c.add(f) } $('kMsg').textContent = 'Ready. The app now works without a connection.' });
+$('kOff').onclick = () => kAct(async () => { if (!('serviceWorker' in navigator)) throw new Error('This browser cannot keep the app for offline use.'); await navigator.serviceWorker.ready; const L = [...Array(40)].map((_, i) => `${i}.json.gz`).concat(['pdf.min.js', 'pdf.worker.min.js', 'cmaps.json', 'jszip.min.js', 'pdf-lib.min.js', 'Batch%201/ort.wasm.min.js', 'Batch%201/ort-wasm-simd-threaded.mjs', 'Batch%201/ort-wasm.gz', 'Batch%201/ndl-layout.onnx', 'Batch%203/ndl-line30.onnx', 'Batch%202/ndl-line100.onnx', 'Batch%201/ndl-chars.json', 'voice-1.gz', 'voice-2.gz', 'voice-3.gz', 'voice-4.gz', 'voice-5.gz']), c = await caches.open('jr-data-1'); let i = 0; for (const f of L) { $('kMsg').textContent = `Downloading, ${Math.round(i++ / L.length * 100)}%`; if (!await c.match(f)) await c.add(f) } $('kMsg').textContent = 'Ready. The app now works without a connection.' });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
 
 // ---------- flash cards
-Cards.init({ el, note: t => note(t), ruby: rubyNodes, current: () => look, leave: closeLook, back: w => { if (w === 'home') drawBooks() } });
+Cards.init({ el, opt, saveOpt, icon: SPK, note: t => note(t), ruby: rubyNodes, current: () => look, leave: closeLook, back: w => { if (w === 'home') drawBooks() } });
 
 // ---------- start
 $('pt').value = ls.get('draft', '');

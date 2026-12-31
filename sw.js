@@ -1,6 +1,6 @@
 // Keeps the app available offline. The app's own code is refreshed when online; big data files are kept once fetched.
-const APP = 'jr-app-5', DATA = 'jr-data-1', OLD = /tesseract|jpn|worker\.min\.js$/;
-self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(['./', 'index.html', 'dict.js', 'store.js', 'cards.js', 'ocr.js', 'ocr-worker.js', 'import.js', 'app.js', 'manifest.webmanifest', 'icon-192.png'].map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
+const APP = 'jr-app-6', DATA = 'jr-data-1', OLD = /tesseract|jpn|worker\.min\.js$/;
+self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(['./', 'index.html', 'dict.js', 'store.js', 'speech.js', 'voice-worker.js', 'cards.js', 'ocr.js', 'ocr-worker.js', 'import.js', 'app.js', 'manifest.webmanifest', 'icon-192.png'].map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const n of await caches.keys()) if (n.startsWith('jr-') && n !== APP && n !== DATA) await caches.delete(n);
   const c = await caches.open(DATA); for (const r of await c.keys()) if (OLD.test(r.url) && !/pdf\.worker/.test(r.url)) await c.delete(r);

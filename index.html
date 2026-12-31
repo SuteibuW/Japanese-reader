@@ -37,8 +37,8 @@ label.ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer
 .bk .meta{display:flex;align-items:center;gap:4px}.bk .meta span{flex:1;font-size:14px;color:var(--soft)}.bk .meta button{min-width:44px;padding:0;font-size:20px;line-height:1}
 .empty{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:clamp(24px,6vw,72px);align-items:center;padding:clamp(16px,4vw,50px) 0;max-width:900px;margin:auto}.empty p{margin:14px 0 20px;max-width:46ch}.empty .cov{pointer-events:none}
 @media(max-width:560px){.empty{grid-template-columns:1fr}.empty .cov{width:170px}.top h1{flex-basis:100%}}
-.wd{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 44px;gap:6px 20px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}.wd b{font:700 23px/1.9 var(--min)}.wd p+p{margin-top:4px}.wd button{padding:0;font-size:20px}
-@media(max-width:560px){.wd{grid-template-columns:minmax(0,1fr) 44px}.wd div{grid-column:1/-1;grid-row:2}}
+.wd{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 44px 44px;gap:6px 20px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}.wd b{font:700 23px/1.9 var(--min)}.wd p+p{margin-top:4px}.wd button{padding:0;font-size:20px}
+@media(max-width:560px){.wd{grid-template-columns:minmax(0,1fr) 44px 44px}.wd div{grid-column:1/-1;grid-row:2}}
 </style>
 <div id="note" hidden></div>
 <div id="home">
@@ -72,6 +72,7 @@ ruby{ruby-align:center}rt{font:500 .48em/1.1 var(--ui);color:var(--red);-webkit-
 #side h3{font-size:14px;color:var(--soft);font-weight:500;margin:18px 0 3px}#side .d{font-size:17px;min-height:1.55em}#dJa{font-family:var(--min);line-height:1.8}#dSense{margin:6px 0 0;padding-left:1.3em;font-size:15px}
 #parts div{padding:9px 0;border-top:1px solid var(--line);font-size:15px}#parts b{font:700 18px/1.6 var(--min)}#parts i{font-style:normal;color:var(--red);margin-left:.6em}
 .wait::after{content:"";display:inline-block;width:1em;height:.5em;margin-left:.4em;background:var(--mark);animation:w 1s infinite alternate}@keyframes w{to{opacity:.2}}
+.say{display:flex;gap:8px;margin:10px 0 4px}.say button,.wd .hear{display:inline-flex;align-items:center;justify-content:center;gap:7px}.say button{background:var(--bg)}.say span{display:inline-flex}.hear[aria-pressed=true],.say button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#sErr{margin-top:6px}
 #pick{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:5;box-shadow:0 4px 18px #0005;padding:0 24px;min-height:50px;font-size:17px}
 @media(max-width:899px){#side{position:fixed;inset:auto 0 0;width:auto;max-height:52vh;border:0;border-top:3px solid var(--ink);z-index:4;padding-inline:max(4vw,18px)}}
 @media(max-width:640px){#read>header{flex-wrap:wrap}#bkTitle{flex:1 0 40%}.brk{flex-basis:100%;height:0}#read>header{gap:5px;padding:4px 8px 8px}#read>header button{padding:0 9px;font-size:15px}#foot .w{display:none}}
@@ -86,7 +87,7 @@ ruby{ruby-align:center}rt{font:500 .48em/1.1 var(--ui);color:var(--red);-webkit-
   <div id="stage"></div>
   <aside id="side" hidden aria-live="polite">
     <div class="bar2"><button id="lSent">Whole sentence</button><button id="lCopy">Copy</button><button id="lClose" aria-label="Close">Close</button></div>
-    <div id="hw" lang="ja"></div><div id="rd" lang="ja"></div><p id="lInfo" class="soft"></p>
+    <div id="hw" lang="ja"></div><div id="rd" lang="ja"></div><div class="say" id="sSay"><button id="sGo" aria-pressed="false"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg></span><span class="lb">Listen</span></button><button id="sSlow" aria-pressed="false"><span class="lb">Slowly</span></button></div><p id="sWait" class="soft" hidden role="status"></p><p id="sErr" class="err" hidden role="status"></p><p id="lInfo" class="soft"></p>
     <div id="jaBox"><h3>日本語の意味</h3><div id="dJa" class="d" lang="ja" style="white-space:pre-line"></div></div>
     <div id="enBox"><h3>English</h3><div id="dEn" class="d"></div><ol id="dSense"></ol></div>
     <button id="lCard">Add to flash cards</button>
@@ -110,11 +111,15 @@ ruby{ruby-align:center}rt{font:500 .48em/1.1 var(--ui);color:var(--red);-webkit-
 .defs{width:100%;border-top:1px solid var(--line);padding-top:14px;flex:1}.defs p+p{margin-top:6px}.defs .ja{font:500 18px/1.8 var(--min)}.defs .ja+:not(.ja){margin-top:12px}.defs ol{margin:0;padding-left:1.4em}.flip{width:100%;min-height:54px;font-weight:700}
 .rate{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}.rate button{min-height:64px;border:0;color:#fff;font-weight:700;font-size:18px;line-height:1.25}.rate small{display:block;font-weight:500;font-size:14px}.ag,.ag:hover{background:#c42a20}.ok,.ok:hover{background:#1f7a43}.rate button:hover{filter:brightness(1.1)}
 .msg{margin:auto;text-align:center;max-width:440px}.msg>*+*{margin-top:12px}.time{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
-.deck{width:min(720px,100%);margin:0 auto}.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}.it:first-of-type{margin-top:14px}.it b{font:700 20px/1.9 var(--min);overflow-wrap:anywhere}.chips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--cc);color:var(--ct);border-radius:6px;padding:2px 10px;font-size:14px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two button{min-height:54px;font-weight:700}.msg .soft{line-height:1.6}
+.sides{display:flex;margin:14px auto 0;width:min(600px,calc(100% - 32px));flex:none}.sides button{flex:1;padding:0 8px;line-height:1.25}.sides b{display:inline-block;margin-left:8px;min-width:24px;padding:0 6px;border-radius:12px;background:var(--red);color:var(--on);font-size:14px;line-height:22px}
+.fc .say{margin:0}.w.en{font-family:var(--ui);text-align:start;font-weight:500;line-height:1.5}.w.en.m{text-align:center}.w.en ol{margin:0;padding-left:1.4em;text-align:start}.w.en li+li{margin-top:6px}.vw{text-align:center}
+.deck{width:min(720px,100%);margin:0 auto}.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}.it:first-of-type{margin-top:14px}.it b{font:700 20px/1.9 var(--min);overflow-wrap:anywhere}.chips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}.chips small{flex:0 0 9.5em;color:var(--soft);font-size:14px}.chip{background:var(--cc);color:var(--ct);border-radius:6px;padding:2px 10px;font-size:14px;font-weight:700}
 </style>
 <div id="study" hidden>
   <header><button id="sBack" class="bare">‹ Back</button><div id="sTitle"></div><span id="sCount"></span><button id="sUndo" hidden>Undo</button><button id="sList" hidden>All cards</button></header>
   <div id="sBar" class="bar" hidden><i style="width:0"></i></div>
+  <div id="sFace" class="seg sides" role="group" aria-label="Which side is on the front" hidden><button id="fJa" aria-pressed="true">Japanese on front</button><button id="fEn" aria-pressed="false">English on front</button></div>
   <main id="sMain"></main>
 </div>
 
@@ -147,11 +152,14 @@ dialog>*+*{margin-top:16px}.dh{display:flex;align-items:center;justify-content:s
   <div class="row"><label for="oFont" class="grow">Typeface</label><select id="oFont" style="width:200px"><option value="min">Mincho 明朝</option><option value="ui">Gothic ゴシック</option></select></div>
   <div class="row"><label for="oLead" class="grow">Line spacing</label><select id="oLead" style="width:200px"><option value="1.8">Compact</option><option value="2.1">Normal</option><option value="2.6">Wide</option></select></div>
   <div class="row"><label for="oDir" class="grow">Read only text that runs</label><select id="oDir" style="width:200px"><option value="a">Either way</option><option value="v">Vertically 縦書き</option><option value="h">Horizontally 横書き</option></select></div>
+  <div class="row"><label for="oVoice" class="grow">Voice</label><select id="oVoice" style="width:200px"></select></div>
+  <div class="row"><span class="grow soft" id="oWait"></span><button id="oTry" aria-pressed="false"><span class="lb">Listen</span></button><button id="oTrySlow" aria-pressed="false"><span class="lb">Slowly</span></button></div><p id="oErr" class="err" style="margin:0"></p>
   <label class="ck"><input type="checkbox" id="oTap">Tap a word to look it up, as well as highlighting</label>
   <label class="ck"><input type="checkbox" id="oFuri">Show furigana on words I have looked up</label>
   <label class="ck"><input type="checkbox" id="oAuto">Turn scanned pages into text as I reach them</label>
   <p class="soft">Everything runs on this device. Your files are not uploaded.</p>
   <div class="row"><button id="oEdit">Correct this page's text</button><button id="oRedo">Read this page again from the picture</button></div>
+  <p class="soft">The natural voice is made on this device. It is about 80 MB and is downloaded once, the first time you listen. Pitch accents are worked out by a program, so names and rare words can be wrong. Voice: Kokoro-82M, Apache License 2.0. Accents: Open JTalk and NAIST Japanese Dictionary. See LICENCES.txt.</p>
   <p class="soft">Dictionary: JMdict, from the Electronic Dictionary Research and Development Group, used under its <a href="https://www.edrdg.org/edrdg/licence.html">licence</a>. Japanese definitions: Japanese WordNet © NICT and Francis Bond. Page reader: NDLOCR-Lite © National Diet Library, Japan, CC BY 4.0, converted for the browser. See LICENCES.txt.</p></dialog>
 <dialog id="dEdit"><div class="dh"><h2>Correct the text</h2><button class="bare" data-x>Cancel</button></div><p class="soft">Each line is a paragraph. Start a line with “# ” to make it a heading.</p><textarea id="et" lang="ja" aria-label="Page text"></textarea><button class="go" id="eSave">Save page</button></dialog>
 <dialog id="dBook"><div class="dh"><h2>Book details</h2><button class="bare" data-x>Close</button></div><div><label class="soft" for="bT">Title</label><input type="text" id="bT" maxlength="120"></div><p class="soft" id="bInfo"></p><p id="bErr" class="err" hidden></p>
@@ -160,8 +168,8 @@ dialog>*+*{margin-top:16px}.dh{display:flex;align-items:center;justify-content:s
 <dialog id="dKeep"><div class="dh"><h2>Backup and offline use</h2><button class="bare" data-x>Close</button></div>
   <p>Your books are kept only in this browser on this device. Clearing the browser's data deletes them, so save a backup now and then. Open the same file on another device to copy your library there.</p>
   <div class="row"><button class="go" id="kSave">Save a backup</button><button id="kLoad">Restore a backup</button><input type="file" id="kFile" accept=".zip" hidden></div>
-  <p>To read without a connection, download the dictionary and page reader once. It is about 60 MB.</p><button id="kOff">Download for offline use</button><p id="kMsg" class="soft" role="status"></p></dialog>
+  <p>To read without a connection, download the dictionary, page reader and voice once. It is about 140 MB.</p><button id="kOff">Download for offline use</button><p id="kMsg" class="soft" role="status"></p></dialog>
 
-<script src="dict.js"></script><script src="store.js"></script><script src="ocr.js"></script><script src="import.js"></script><script src="cards.js"></script><script src="app.js"></script>
+<script src="dict.js"></script><script src="store.js"></script><script src="ocr.js"></script><script src="import.js"></script><script src="speech.js"></script><script src="cards.js"></script><script src="app.js"></script>
 </body>
 </html>
